@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>TRUEL INVEST Premium</title>
+<style>
+body{margin:0;font-family:Arial;background:#000;color:white;}
+header{background:linear-gradient(90deg,#000,#d4af37);text-align:center;padding:15px;font-size:22px;font-weight:bold;}
+.container{padding:20px;padding-bottom:90px;}
+input,select{width:100%;padding:10px;margin:6px 0;border:none;border-radius:5px;}
+button{width:100%;padding:10px;margin-top:8px;background:#d4af37;border:none;border-radius:6px;font-weight:bold;cursor:pointer;}
+.card{background:#111;border:1px solid #d4af37;padding:15px;margin:10px 0;border-radius:10px;}
+.tabs{position:fixed;bottom:0;width:100%;background:#111;display:flex;justify-content:space-around;padding:10px;}
+.tab{color:#d4af37;cursor:pointer;font-weight:bold;}
+.hidden{display:none;}
+.admin-btn{background:red;margin-top:5px;}
+</style>
+</head>
+<body>
+
+<header>TRUEL INVEST Premium</header>
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login">
+<h2>Login</h2>
+<input id="loginUser" placeholder="Telefone">
+<input id="loginPass" type="password" placeholder="Senha">
+<button onclick="login()">Entrar</button>
+<p>Não tens conta?</p>
+<button onclick="mostrarCadastro()">Criar Conta</button>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastro" class="hidden">
+<h2>Criar Conta</h2>
+<input id="regUser" placeholder="Telefone">
+<input id="regPass" type="password" placeholder="Senha">
+<button onclick="registrar()">Registrar</button>
+<button onclick="mostrarLogin()">Voltar</button>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+
+<!-- INICIO -->
+<div id="inicio">
+<h2>Dashboard</h2>
+<div class="card">Saldo: <span id="saldo">0</span> Kz</div>
+<div class="card">
+<h3>Calroom de Depósito</h3>
+<button onclick="criarDeposito(5000)">Depositar 5000 Kz</button>
+<button onclick="criarDeposito(10000)">Depositar 10000 Kz</button>
+<button onclick="criarDeposito(20000)">Depositar 20000 Kz</button>
+<button onclick="criarDeposito(50000)">Depositar 50000 Kz</button>
+<p style="font-size:12px;color:gray">Depósitos aguardam aprovação do admin.</p>
+</div>
+
+<div class="card">
+<h3>Tarefa diária</h3>Ganhe 300 Kz
+<button onclick="tarefa()">Completar tarefa</button>
+</div>
+
+<div class="card">
+<h3>BobPay</h3>
+Ative BobPay para +20% nos investimentos
+<button onclick="ativarBobPay()">Ativar BobPay</button>
+</div>
+</div>
+
+<!-- PRODUTOS -->
+<div id="produtos" class="hidden">
+<h2>Planos de Investimento</h2>
+<div class="card"><h3>Plano Bronze</h3>Investimento: 5000 Kz<br>Lucro: 800 Kz
+<button onclick="investir(5000,800)">Investir</button></div>
+<div class="card"><h3>Plano Prata</h3>Investimento: 20000 Kz<br>Lucro: 4000 Kz
+<button onclick="investir(20000,4000)">Investir</button></div>
+<div class="card"><h3>Plano Ouro</h3>Investimento: 50000 Kz<br>Lucro: 12000 Kz
+<button onclick="investir(50000,12000)">Investir</button></div>
+</div>
+
+<!-- EQUIPA -->
+<div id="equipa" class="hidden">
+<h2>Minha Equipa</h2>
+<div class="card">Convide amigos e ganhe bônus<br><br>
+<input id="linkConvite" readonly>
+<button onclick="copiar()">Copiar link</button>
+</div>
+</div>
+
+<!-- PERFIL -->
+<div id="perfil" class="hidden">
+<h2>Perfil</h2>
+<div class="card">Usuário: <span id="usuario"></span></div>
+<div class="card"><h3>Histórico</h3><div id="historico"></div></div>
+<button onclick="logout()">Sair</button>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="hidden">
+<h2>Painel Administrativo</h2>
+<div id="adminUsuarios"></div>
+<button onclick="logoutAdmin()">Sair Admin</button>
+</div>
+
+</div>
+
+<!-- MENU -->
+<div class="tabs hidden" id="menu">
+<div class="tab" onclick="mostrar('inicio')">Início</div>
+<div class="tab" onclick="mostrar('produtos')">Produtos</div>
+<div class="tab" onclick="mostrar('equipa')">Equipa</div>
+<div class="tab" onclick="mostrar('perfil')">Perfil</div>
+<div class="tab" onclick="mostrar('admin')">Admin</div>
+</div>
+
+<script>
+window.onload=function(){
+let login=document.getElementById("login")
+let cadastro=document.getElementById("cadastro")
+let app=document.getElementById("app")
+let menu=document.getElementById("menu")
+let saldo=document.getElementById("saldo")
+let usuario=document.getElementById("usuario")
+let historico=document.getElementById("historico")
+let linkConvite=document.getElementById("linkConvite")
+let regUser=document.getElementById("regUser")
+let regPass=document.getElementById("regPass")
+let loginUser=document.getElementById("loginUser")
+let loginPass=document.getElementById("loginPass")
+let currentUser=null
+let bobPay=false
+
+window.mostrarCadastro=function(){login.classList.add("hidden");cadastro.classList.remove("hidden")}
+window.mostrarLogin=function(){cadastro.classList.add("hidden");login.classList.remove("hidden")}
+
+window.registrar=function(){
+let user=regUser.value; let pass=regPass.value
+if(!user||!pass){alert("Preencha todos os campos");return}
+let users=JSON.parse(localStorage.getItem("users")||"[]")
+if(users.find(u=>u.user==user)){alert("Usuário já existe");return}
+users.push({user,pass,saldo:1000,historico:[],bloqueado:false,pendentes:[]})
+localStorage.setItem("users",JSON.stringify(users))
+alert("Conta criada! Recebeste 1000 Kz de bônus."); mostrarLogin()
+}
+
+window.login=function(){
+let user=loginUser.value; let pass=loginPass.value
+let users=JSON.parse(localStorage.getItem("users")||"[]")
+let found=users.find(u=>u.user==user && u.pass==pass)
+if(!found){alert("Conta não encontrada");return}
+if(found.bloqueado){alert("Usuário bloqueado!");return}
+currentUser=user
+usuario.innerText=user
+saldo.innerText=found.saldo
+login.classList.add("hidden"); app.classList.remove("hidden"); menu.classList.remove("hidden")
+linkConvite.value="https://truel.com/?ref="+user
+mostrarHistorico()
+if(user=="admin"){mostrar('admin')}
+}
+
+window.mostrar=function(tab){
+["inicio","produtos","equipa","perfil","admin"].forEach(a=>document.getElementById(a).classList.add("hidden"))
+document.getElementById(tab).classList.remove("hidden")
+}
+
+window.atualizarSaldo=function(valor,texto){
+let users=JSON.parse(localStorage.getItem("users"))
+let user=users.find(u=>u.user==currentUser)
+if(bobPay){valor=Math.floor(valor*1.2)}
+user.saldo+=valor
+user.historico.push(texto)
+localStorage.setItem("users",JSON.stringify(users))
+saldo.innerText=user.saldo
+mostrarHistorico()
+}
+
+window.tarefa=function(){atualizarSaldo(300,"Tarefa diária +300")}
+window.investir=function(valor,retorno){
+let users=JSON.parse(localStorage.getItem("users"))
+let user=users.find(u=>u.user==currentUser)
+if(user.saldo>=valor){user.saldo-=valor;let ganho=retorno; if(bobPay){ganho=Math.floor(ganho*1.2)}
+user.saldo+=ganho
+user.historico.push("Lucro investimento "+ganho)
+localStorage.setItem("users",JSON.stringify(users))
+saldo.innerText=user.saldo
+mostrarHistorico(); alert("Investimento realizado")
+}else{alert("Saldo insuficiente")}
+}
+
+window.criarDeposito=function(valor){
+let users=JSON.parse(localStorage.getItem("users"))
+let user=users.find(u=>u.user==currentUser)
+user.pendentes.push(valor)
+localStorage.setItem("users",JSON.stringify(users))
+alert("Depósito pendente enviado para aprovação")
+}
+
+window.ativarBobPay=function(){bobPay=true; alert("BobPay ativado! Ganhos +20%")}
+
+window.mostrarHistorico=function(){
+let users=JSON.parse(localStorage.getItem("users"))
+let user=users.find(u=>u.user==currentUser)
+historico.innerHTML=user.historico.join("<br>")
+}
+
+window.copiar=function(){linkConvite.select();document.execCommand("copy");alert("Link copiado")}
+window.logout=function(){location.reload()}
+
+// ADMIN
+window.logoutAdmin=function(){location.reload()}
+function atualizarAdmin(){
+let users=JSON.parse(localStorage.getItem("users"))
+let div=document.getElementById("adminUsuarios")
+div.innerHTML=""
+users.forEach(u=>{
+let card=document.createElement("div")
+card.className="card"
+card.innerHTML=`Usuário: ${u.user}<br>Saldo: ${u.saldo}<br>Pendentes: ${u.pendentes.join(", ")}<br>`
+u.pendentes.forEach((p,i)=>{
+let btn=document.createElement("button")
+btn.className="admin-btn"
+btn.innerText="Aprovar "+p
+btn.onclick=function(){ aprovarDeposito(u.user,i) }
+card.appendChild(btn)
+})
+let bloquear=document.createElement("button")
+bloquear.className="admin-btn"
+bloquear.innerText="Bloquear"
+bloquear.onclick=function(){ bloquearUsuario(u.user) }
+card.appendChild(bloquear)
+div.appendChild(card)
+})
+}
+window.mostrar=function(tab){ ["inicio","produtos","equipa","perfil","admin"].forEach(a=>document.getElementById(a).classList.add("hidden")); document.getElementById(tab).classList.remove("hidden"); if(tab=="admin"){atualizarAdmin()} }
+
+function aprovarDeposito(user,index){
+let users=JSON.parse(localStorage.getItem("users"))
+let u=users.find(x=>x.user==user)
+let valor=u.pendentes[index]
+u.saldo+=valor
+u.historico.push("Depósito aprovado: "+valor)
+u.pendentes.splice(index,1)
+localStorage.setItem("users",JSON.stringify(users))
+atualizarAdmin()
+alert("Depósito aprovado!")
+}
+
+function bloquearUsuario(user){
+let users=JSON.parse(localStorage.getItem("users"))
+let u=users.find(x=>x.user==user)
+u.bloqueado=true
+localStorage.setItem("users",JSON.stringify(users))
+atualizarAdmin()
+alert("Usuário bloqueado!")
+}
+}
+
+
+</script>
+</body>
+</html>
